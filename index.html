@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lamp Drop - 2 Minute Challenge</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: radial-gradient(circle at top, #0f5132, #063d27);
+  color: white;
+  text-align: center;
+  overflow: hidden;
+}
+
+#startScreen {
+  padding: 40px 20px;
+}
+
+#startScreen input {
+  padding: 10px;
+  font-size: 18px;
+  border-radius: 5px;
+  border: none;
+  margin-top: 10px;
+}
+
+#startScreen button {
+  padding: 10px 20px;
+  font-size: 18px;
+  border-radius: 5px;
+  border: none;
+  background: #f9d77e;
+  color: #063d27;
+  font-weight: bold;
+  margin-top: 15px;
+  cursor: pointer;
+}
+
+#gameScreen {
+  display: none;
+}
+
+#timer {
+  font-size: 24px;
+  margin: 10px;
+  color: #ffd966;
+}
+
+#score {
+  font-size: 20px;
+  margin-bottom: 10px;
+}
+
+.object {
+  position: absolute;
+  font-size: 44px;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.sparkle {
+  position: fixed;
+  width: 6px;
+  height: 6px;
+  background: gold;
+  border-radius: 50%;
+  animation: sparkle 1s linear forwards;
+}
+
+@keyframes sparkle {
+  from {opacity:1; transform:translateY(0);}
+  to {opacity:0; transform:translateY(-100px);}
+}
+</style>
+</head>
+
+<body>
+
+<div id="startScreen">
+  <h2>🌙 Lamp Drop</h2>
+  <p>2 Minute Challenge – Tap Fast!</p>
+  <input type="text" id="playerName" placeholder="Your Name">
+  <br>
+  <button onclick="startGame()">Start Game</button>
+</div>
+
+<div id="gameScreen">
+  <h2>🏮 Lamp Drop</h2>
+  <div id="timer">02:00</div>
+  <div id="score">Score: 0</div>
+</div>
+
+<script>
+let score = 0;
+let playerName = "";
+let time = 120; // 2 minutes
+let gameInterval;
+let spawnInterval;
+
+function startGame(){
+  playerName = document.getElementById("playerName").value.trim();
+  if(playerName === "") return alert("Please enter your name!");
+
+  document.getElementById("startScreen").style.display="none";
+  document.getElementById("gameScreen").style.display="block";
+
+  score = 0;
+  time = 120;
+  updateScore();
+
+  gameInterval = setInterval(updateTimer,1000);
+
+  // More items falling at same time
+  spawnInterval = setInterval(()=>{
+    spawnObject();
+    spawnObject();
+    spawnObject();
+  },800);
+}
+
+function updateTimer(){
+  time--;
+  let m = String(Math.floor(time/60)).padStart(2,"0");
+  let s = String(time%60).padStart(2,"0");
+  document.getElementById("timer").textContent = m+":"+s;
+
+  if(time<=0){
+    endGame();
+  }
+}
+
+function spawnObject(){
+  const obj = document.createElement("div");
+  obj.classList.add("object");
+
+  let rand = Math.random();
+
+  if(rand < 0.45){
+    obj.textContent="🏮";
+    obj.dataset.points=5;
+  }
+  else if(rand < 0.70){
+    obj.textContent="🌙";
+    obj.dataset.points=10;
+  }
+  else if(rand < 0.85){
+    obj.textContent="🏮✨"; // GOLDEN
+    obj.dataset.points=20;
+  }
+  else{
+    obj.textContent="💔"; // BROKEN
+    obj.dataset.points=-10;
+  }
+
+  obj.style.left = Math.random()*90+"vw";
+  obj.style.top = "0px";
+
+  document.body.appendChild(obj);
+
+  let speed = 4 + Math.random()*2; // Slower fall speed
+
+  let fall = setInterval(()=>{
+    obj.style.top = obj.offsetTop + speed + "px";
+    if(obj.offsetTop > window.innerHeight){
+      obj.remove();
+      clearInterval(fall);
+    }
+  },30);
+
+  obj.addEventListener("touchstart", hitObject);
+  obj.addEventListener("click", hitObject);
+
+  function hitObject(){
+    score += parseInt(obj.dataset.points);
+    updateScore();
+    sparkle(obj.offsetLeft,obj.offsetTop);
+    obj.remove();
+    clearInterval(fall);
+  }
+}
+
+function updateScore(){
+  document.getElementById("score").textContent="Score: "+score;
+}
+
+function sparkle(x,y){
+  for(let i=0;i<10;i++){
+    let s=document.createElement("div");
+    s.className="sparkle";
+    s.style.left=x+"px";
+    s.style.top=y+"px";
+    document.body.appendChild(s);
+    setTimeout(()=>s.remove(),1000);
+  }
+}
+
+function endGame(){
+  clearInterval(gameInterval);
+  clearInterval(spawnInterval);
+
+  alert("⏰ Time's Up!\n"+playerName+"'s Score: "+score);
+
+  saveScore(playerName,score);
+
+  location.reload();
+}
+
+function saveScore(name,pts){
+  const url="https://script.google.com/macros/s/AKfycbx1aROOwACpj78VlfeZnr1t7WFs2TbORZHHDURAjpOuc79a8kdAODnEDrByCjH0N2EN-Q/exec";
+
+  fetch(url,{
+    method:"POST",
+    body:JSON.stringify({
+      name:name,
+      score:pts
+    })
+  });
+}
+</script>
+
+</body>
+</html>
